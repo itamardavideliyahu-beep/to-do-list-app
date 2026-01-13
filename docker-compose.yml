@@ -1,0 +1,295 @@
+# =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
+# 🎼 docker-compose.yml - תזמור של Containers
+# =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
+#
+# 🎯 מה זה Docker Compose?
+# כלי שמנהל מספר containers ביחד בקלות.
+# במקום להריץ:
+#   docker build ...
+#   docker run ...
+#   docker network create ...
+# רק:
+#   docker-compose up
+#
+# 💡 אנלוגיה:
+# Dockerfile = מתכון לעוגה אחת
+# docker-compose.yml = ארוחה שלמה (מנה ראשונה, עיקרית, קינוח)
+#
+# =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
+
+# ═══════════════════════════════════════════════════════════════
+# 🎛️ Services - השירותים שלנו
+# ═══════════════════════════════════════════════════════════════
+
+services:
+  # ═══════════════════════════════════════════════════════════
+  # 🐍 Backend Service
+  # ═══════════════════════════════════════════════════════════
+  backend:
+    # ─────────────────────────────────────────────────────────
+    # 🏗️ בנייה
+    # ─────────────────────────────────────────────────────────
+    build:
+      context: ./backend
+      # context = מאיפה לקחת קבצים (התיקייה backend)
+      
+      dockerfile: Dockerfile
+      # איזה Dockerfile להשתמש (אם יש כמה)
+    
+    # ─────────────────────────────────────────────────────────
+    # 🏷️ שם Container
+    # ─────────────────────────────────────────────────────────
+    container_name: taskmanager_backend
+    # השם שיופיע ב-docker ps
+    
+    # ─────────────────────────────────────────────────────────
+    # 🌐 Ports - מיפוי פורטים
+    # ─────────────────────────────────────────────────────────
+    ports:
+      - "8000:8000"
+    # 🔍 מסביר:
+    # "פורט_במחשב:פורט_בcontainer"
+    # "8000:8000" = פורט 8000 במחשב → פורט 8000 בcontainer
+    #
+    # 💡 עכשיו אפשר לגשת:
+    # http://localhost:8000 במחשב שלך
+    # → מגיע לפורט 8000 בcontainer
+    #
+    # 🎯 אפשר לשנות:
+    # "3000:8000" = localhost:3000 → container:8000
+    
+    # ─────────────────────────────────────────────────────────
+    # 📂 Volumes - קישור תיקיות
+    # ─────────────────────────────────────────────────────────
+    volumes:
+      - ./backend/src:/app/src:ro
+      # 🔍 מסביר:
+      # "תיקייה_במחשב:תיקייה_בcontainer:אופציות"
+      #
+      # ./backend/src = התיקייה במחשב שלך
+      # /app/src = התיקייה בcontainer
+      # :ro = read-only (רק קריאה, אבטחה)
+      #
+      # 🎯 למה? כדי שכל שינוי בקוד במחשב שלך
+      #    מיד "נראה" בcontainer!
+      #    שינית main.py → uvicorn רואה → reload אוטומטי!
+      #
+      # ⚠️ בלי :ro, container יכול לשנות קבצים במחשב שלך
+      
+      - tasks_db:/app
+      # 🔍 מסביר:
+      # tasks_db = volume מנוהל של Docker (מוגדר למטה)
+      # /app = איפה ה-DB file יישמר בcontainer
+      # הנתונים נשמרים גם אחרי restart!
+    
+    # ─────────────────────────────────────────────────────────
+    # 🌍 Environment Variables - משתני סביבה
+    # ─────────────────────────────────────────────────────────
+    environment:
+      # משתנים שיהיו זמינים בתוך ה-container
+      - DATABASE_URL=sqlite:///./tasks.db
+      - DEBUG=true
+      - PYTHONUNBUFFERED=1
+      # 🔍 PYTHONUNBUFFERED=1:
+      # גורם ל-Python להדפיס logs מיד (לא לאחסן בbuffer)
+      # חשוב כדי לראות logs בזמן אמת!
+    
+    # ─────────────────────────────────────────────────────────
+    # 🔄 Restart Policy - מדיניות הפעלה מחדש
+    # ─────────────────────────────────────────────────────────
+    restart: unless-stopped
+    # 🔍 אופציות:
+    # - "no" = לא להפעיל מחדש
+    # - "always" = תמיד (גם אם עצרת ידנית)
+    # - "on-failure" = רק אם קרסה
+    # - "unless-stopped" = תמיד, אלא אם עצרת ידנית
+    #
+    # 💡 unless-stopped = מומלץ לפיתוח
+    
+    # ─────────────────────────────────────────────────────────
+    # 🏥 Health Check - בדיקת תקינות
+    # ─────────────────────────────────────────────────────────
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      # הפקודה לבדיקה: curl ל-/health
+      # -f = נכשל אם HTTP status לא 200
+      
+      interval: 30s
+      # כל כמה זמן לבדוק (30 שניות)
+      
+      timeout: 10s
+      # כמה זמן לחכות לתשובה
+      
+      retries: 3
+      # כמה ניסיונות לפני להחליט ש"לא תקין"
+      
+      start_period: 40s
+      # כמה זמן לחכות אחרי start לפני לבדוק
+      # (נותן לאפליקציה זמן "להתעורר")
+    
+    # 🔍 מה קורה אם Health Check נכשל?
+    # Container מסומן כ-unhealthy (אבל לא נעצר אוטומטית)
+    # Kubernetes/Docker Swarm ישתמשו בזה כדי להחליף containers
+    
+    # ─────────────────────────────────────────────────────────
+    # 🌐 Networks - רשתות
+    # ─────────────────────────────────────────────────────────
+    networks:
+      - taskmanager-network
+    # 🔍 מסביר:
+    # כל ה-services ברשת הזו יכולים לדבר ביניהם
+    # דוגמה: אם נוסיף database, backend יוכל לגשת אליו
+
+# ═══════════════════════════════════════════════════════════════
+# 💾 Volumes Definition - הגדרת אחסון מתמשך
+# ═══════════════════════════════════════════════════════════════
+
+volumes:
+  tasks_db:
+    # Volume מנוהל של Docker
+    # Docker שומר את הנתונים במקום מיוחד במערכת
+    # גם אחרי docker-compose down, הנתונים נשמרים!
+    # 
+    # 🗑️ למחוק: docker-compose down -v
+    # 📊 לראות: docker volume ls
+
+# ═══════════════════════════════════════════════════════════════
+# 🌐 Networks Definition - הגדרת רשתות
+# ═══════════════════════════════════════════════════════════════
+
+networks:
+  taskmanager-network:
+    driver: bridge
+    # bridge = רשת פנימית של Docker
+    # כל ה-containers ברשת יכולים לדבר ביניהם
+    # אבל מבודדים מהאינטרנט (אלא אם פתחנו ports)
+    #
+    # 💡 אנלוגיה:
+    # כמו WiFi פרטי בבית - כל המכשירים מתחברים
+    # אבל לא כל מי שרוצה יכול להיכנס
+
+# =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
+# 🎓 פקודות שימושיות:
+# =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
+#
+# 🚀 הרצה:
+# docker-compose up
+#   → בונה (אם צריך) ומריץ את כל ה-services
+#   → מציג logs של כולם
+#
+# docker-compose up -d
+#   → -d = detached (רץ ברקע)
+#   → לא רואים logs ישירות
+#
+# docker-compose up --build
+#   → --build = כפה build מחדש (גם אם יש cache)
+#   → שימושי אם שינית Dockerfile או requirements.txt
+#
+# 🛑 עצירה:
+# docker-compose down
+#   → עוצר ומוחק את ה-containers
+#   → הvolumes נשארים (הנתונים לא נמחקים!)
+#
+# docker-compose down -v
+#   → -v = מוחק גם volumes (זהירות! מוחק נתונים!)
+#
+# 📊 מצב:
+# docker-compose ps
+#   → מציג את כל ה-services וה-status שלהם
+#
+# docker-compose logs
+#   → מציג logs של כל ה-services
+#
+# docker-compose logs -f backend
+#   → -f = follow (זורם בזמן אמת)
+#   → backend = רק של service הזה
+#
+# 🔧 ניהול:
+# docker-compose restart backend
+#   → הפעל מחדש service ספציפי
+#
+# docker-compose exec backend bash
+#   → היכנס ל-shell בתוך container רץ
+#   → שימושי לdebug
+#
+# docker-compose exec backend python
+#   → פתח Python REPL בcontainer
+#
+# =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
+# 🎯 תרחישי שימוש נפוצים:
+# =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
+#
+# 📝 פיתוח יומיומי:
+# 1. docker-compose up -d          (הרץ ברקע)
+# 2. עורך קבצים במחשב שלך
+# 3. שינויים נטענים אוטומטית (volumes + --reload)
+# 4. docker-compose logs -f backend (אם רוצה לראות logs)
+# 5. docker-compose down            (בסוף היום)
+#
+# 🐛 Debug:
+# 1. docker-compose logs backend    (בדוק logs)
+# 2. docker-compose exec backend bash (היכנס לcontainer)
+# 3. ls, cat, python וכו' בפנים
+#
+# 🔄 שינוי ב-requirements.txt:
+# 1. ערוך requirements.txt
+# 2. docker-compose down
+# 3. docker-compose up --build      (build מחדש)
+#
+# 🧹 ניקיון:
+# docker-compose down -v             (מחק הכל כולל נתונים)
+# docker system prune                (נקה images ישנים)
+#
+# =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
+# 💡 למה docker-compose ולא docker run?
+# =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
+#
+# ❌ בלי docker-compose (עם docker run):
+# docker build -t myapp .
+# docker network create mynetwork
+# docker run -d --name backend \
+#   -p 8000:8000 \
+#   -v $(pwd)/src:/app/src \
+#   -e DATABASE_URL=... \
+#   --network mynetwork \
+#   myapp
+# 😫 הרבה פקודות, קשה לזכור, קל לטעות
+#
+# ✅ עם docker-compose:
+# docker-compose up
+# 😊 פקודה אחת, הכל מוגדר בYAML
+#
+# =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
+# 🚀 מה הלאה? (לעתיד)
+# =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
+#
+# כשנוסיף עוד services, פשוט נרחיב:
+#
+# services:
+#   backend:
+#     ...
+#
+#   frontend:
+#     build: ./frontend
+#     ports:
+#       - "3000:3000"
+#     depends_on:
+#       - backend
+#
+#   database:
+#     image: postgres:15
+#     environment:
+#       POSTGRES_PASSWORD: secret
+#     volumes:
+#       - postgres_data:/var/lib/postgresql/data
+#
+#   redis:
+#     image: redis:7-alpine
+#
+# volumes:
+#   postgres_data:
+#
+# 🎯 הכל במקום אחד, מנוהל יחד!
+#
+# =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
+
