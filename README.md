@@ -42,9 +42,9 @@ cd DevOpsProject0401
 docker-compose up --build
 
 # האפליקציה תהיה זמינה:
+# Frontend: http://localhost:3000
 # Backend API: http://localhost:8000
 # API Docs: http://localhost:8000/docs
-# Frontend: http://localhost:3000 (בעתיד)
 ```
 
 ---
@@ -64,7 +64,15 @@ DevOpsProject0401/
 │   ├── Dockerfile         # Docker image definition
 │   └── requirements.txt   # Python dependencies
 │
-├── frontend/              # Frontend (בעתיד)
+├── frontend/              # Frontend (React + Vite + TypeScript)
+│   ├── src/               # קוד המקור
+│   │   ├── components/   # React components
+│   │   ├── services/     # API services
+│   │   ├── types/        # TypeScript types
+│   │   └── App.tsx       # Main app component
+│   ├── Dockerfile        # Docker image definition
+│   ├── nginx.conf        # Nginx configuration
+│   └── package.json      # NPM dependencies
 ├── k8s/                   # Kubernetes manifests (בעתיד)
 ├── .github/workflows/     # CI/CD pipelines (בעתיד)
 ├── docker-compose.yml     # הגדרות Docker Compose
@@ -82,6 +90,14 @@ DevOpsProject0401/
 - **Alembic** - Database migrations
 - **Pydantic** - Data validation
 - **Uvicorn** - ASGI server
+
+### Frontend:
+- **React 18** - Modern UI library
+- **TypeScript** - Type-safe JavaScript
+- **Vite** - Fast build tool
+- **TailwindCSS** - Utility-first CSS
+- **Axios** - HTTP client
+- **Nginx** - Production web server
 
 ### DevOps:
 - **Docker** - Containerization
@@ -215,7 +231,7 @@ docker-compose up --build
 - [x] Setup בסיסי + Backend Health Check
 - [x] CRUD API מלא
 - [x] Database (PostgreSQL) + Alembic Migrations
-- [ ] Frontend (React)
+- [x] **Frontend (React + TypeScript + TailwindCSS)** ← **חדש!**
 - [ ] Unit & Integration Tests
 - [ ] CI/CD Pipeline
 - [ ] Kubernetes Deployment
@@ -224,17 +240,57 @@ docker-compose up --build
 
 ---
 
+## 🎨 Frontend Development
+
+### מבנה הפרונטנד:
+```
+frontend/
+├── src/
+│   ├── components/       # React Components
+│   │   ├── TaskForm.tsx     # טופס הוספת משימה
+│   │   ├── TaskItem.tsx     # משימה בודדת
+│   │   ├── TaskList.tsx     # רשימת משימות
+│   │   └── TaskStats.tsx    # סטטיסטיקות
+│   ├── services/
+│   │   └── api.ts           # API client (axios)
+│   ├── types/
+│   │   └── Task.ts          # TypeScript types
+│   └── App.tsx              # Main component
+├── Dockerfile               # Multi-stage build
+├── nginx.conf              # Nginx configuration
+└── package.json            # Dependencies
+```
+
+### פיתוח מקומי (ללא Docker):
+```bash
+cd frontend
+npm install
+npm run dev
+# Frontend נגיש ב-http://localhost:5173
+```
+
+### Features:
+- ✅ Create, Read, Update, Delete tasks
+- ✅ Mark tasks as completed
+- ✅ Filter by status (All/Active/Completed)
+- ✅ Priority levels (Low/Medium/High)
+- ✅ Real-time statistics
+- ✅ Responsive design (TailwindCSS)
+- ✅ TypeScript for type safety
+
+---
+
 ## 👨‍💻 פיתוח
 
 ```bash
 # צפייה ב-logs
 docker-compose logs -f backend
+docker-compose logs -f frontend
 docker-compose logs -f postgres
 
-# כניסה ל-backend container
+# כניסה ל-containers
 docker-compose exec backend bash
-
-# כניסה ל-PostgreSQL
+docker-compose exec frontend sh
 docker-compose exec postgres psql -U taskmanager -d taskmanager_db
 
 # עצירה
@@ -248,16 +304,22 @@ docker-compose up --build
 
 # הפעלה מחדש של service ספציפי
 docker-compose restart backend
+docker-compose restart frontend
 ```
 
 ### מבנה Services:
+- **frontend** - React application (Port 3000) - Nginx
 - **backend** - FastAPI application (Port 8000)
 - **postgres** - PostgreSQL database (Port 5432)
 
 ### משתני סביבה:
 ```bash
+# Backend
 DATABASE_URL=postgresql://taskmanager:dev_password_123@postgres:5432/taskmanager_db
 DEBUG=true
+
+# Frontend
+VITE_API_URL=http://localhost:8000
 ```
 
 ---

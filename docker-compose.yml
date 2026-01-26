@@ -236,6 +236,39 @@ services:
     # כל ה-services ברשת הזו יכולים לדבר ביניהם
     # דוגמה: אם נוסיף database, backend יוכל לגשת אליו
 
+  # ═══════════════════════════════════════════════════════════
+  # 🎨 Frontend Service (React + Vite)
+  # ═══════════════════════════════════════════════════════════
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    
+    container_name: taskmanager_frontend
+    
+    ports:
+      - "3000:80"
+    # Frontend נגיש ב-http://localhost:3000
+    # Nginx מאזין על פורט 80 בcontainer
+    
+    environment:
+      - VITE_API_URL=http://localhost:8000
+    
+    depends_on:
+      - backend
+    
+    restart: unless-stopped
+    
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    
+    networks:
+      - taskmanager-network
+
 # ═══════════════════════════════════════════════════════════════
 # 💾 Volumes Definition - הגדרת אחסון מתמשך
 # ═══════════════════════════════════════════════════════════════
