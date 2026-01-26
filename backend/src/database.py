@@ -7,6 +7,8 @@ database.py - חיבור לבסיס הנתונים
 1. יוצרים "מנוע" (engine) שמתחבר ל-DB
 2. יוצרים "סשן" (session) - כמו "שיחה" עם ה-DB
 3. Base - הבסיס לכל המודלים שלנו
+
+🔄 שינוי: תומך כעת ב-PostgreSQL וגם SQLite (fallback)
 """
 
 from sqlalchemy import create_engine
@@ -18,11 +20,14 @@ import os
 # 🔧 הגדרת כתובת בסיס הנתונים
 # =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
 
-# כרגע משתמשים ב-SQLite (קובץ מקומי) - פשוט לפיתוח
-# בעתיד נשדרג ל-PostgreSQL
+# תמיכה ב-PostgreSQL (מומלץ) ו-SQLite (fallback לפיתוח מקומי)
 DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./tasks.db")
 # מסביר: אם יש משתנה סביבה DATABASE_URL - השתמש בו
-#         אחרת, השתמש בקובץ מקומי tasks.db
+#         אחרת, השתמש בקובץ מקומי tasks.db (SQLite)
+#
+# 📝 דוגמאות DATABASE_URL:
+# PostgreSQL: postgresql://user:password@host:port/dbname
+# SQLite: sqlite:///./tasks.db
 
 # =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
 # 🚀 יצירת המנוע (Engine) - החיבור לDB
@@ -32,9 +37,22 @@ DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./tasks.db")
 # (מאפשר גישה מthreads שונים)
 connect_args = {"check_same_thread": False} if "sqlite" in DATABASE_URL else {}
 
+# הגדרות נוספות ל-PostgreSQL
+engine_kwargs = {
+    "connect_args": connect_args
+}
+
+# אם זה PostgreSQL, נוסיף pool settings למשאבים טובים יותר
+if "postgresql" in DATABASE_URL:
+    engine_kwargs.update({
+        "pool_size": 5,          # כמות חיבורים בpool
+        "max_overflow": 10,      # חיבורים נוספים במקרה צורך
+        "pool_pre_ping": True,   # בדוק שהחיבור חי לפני שימוש
+    })
+
 engine = create_engine(
     DATABASE_URL,
-    connect_args=connect_args
+    **engine_kwargs
 )
 # 💡 המנוע הוא כמו "קו טלפון" קבוע ל-DB
 

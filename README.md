@@ -78,6 +78,8 @@ DevOpsProject0401/
 ### Backend:
 - **FastAPI** - Modern Python web framework
 - **SQLAlchemy** - ORM לעבודה עם DB
+- **PostgreSQL** - Production-grade database
+- **Alembic** - Database migrations
 - **Pydantic** - Data validation
 - **Uvicorn** - ASGI server
 
@@ -119,6 +121,49 @@ docker-compose exec backend pytest
 cd backend
 python -m pytest
 ```
+
+---
+
+## 🐘 PostgreSQL Database
+
+הפרויקט כעת משתמש ב-PostgreSQL לניהול הנתונים (במקום SQLite).
+
+### גישה ישירה ל-Database:
+
+```bash
+# התחבר ל-PostgreSQL דרך Docker
+docker-compose exec postgres psql -U taskmanager -d taskmanager_db
+
+# פקודות שימושיות:
+\dt              # הצג טבלאות
+\d tasks         # פרטי טבלת tasks
+SELECT * FROM tasks;   # הצג כל המשימות
+\q               # יציאה
+```
+
+### Database Migrations עם Alembic:
+
+```bash
+# יצירת migration חדש (autogenerate)
+docker-compose exec backend alembic revision --autogenerate -m "תיאור השינוי"
+
+# הרצת migrations
+docker-compose exec backend alembic upgrade head
+
+# חזרה לגרסה קודמת
+docker-compose exec backend alembic downgrade -1
+
+# הצגת היסטוריית migrations
+docker-compose exec backend alembic history
+```
+
+### פרטי חיבור:
+- **Host:** localhost (או postgres מתוך backend container)
+- **Port:** 5432
+- **Database:** taskmanager_db
+- **Username:** taskmanager
+- **Password:** dev_password_123
+- **Connection String:** `postgresql://taskmanager:dev_password_123@postgres:5432/taskmanager_db`
 
 ---
 
@@ -168,8 +213,8 @@ docker-compose up --build
 ## 🎓 שלבי הפרויקט
 
 - [x] Setup בסיסי + Backend Health Check
-- [ ] CRUD API מלא
-- [ ] Database (PostgreSQL)
+- [x] CRUD API מלא
+- [x] Database (PostgreSQL) + Alembic Migrations
 - [ ] Frontend (React)
 - [ ] Unit & Integration Tests
 - [ ] CI/CD Pipeline
@@ -184,15 +229,35 @@ docker-compose up --build
 ```bash
 # צפייה ב-logs
 docker-compose logs -f backend
+docker-compose logs -f postgres
 
-# כניסה ל-container
+# כניסה ל-backend container
 docker-compose exec backend bash
+
+# כניסה ל-PostgreSQL
+docker-compose exec postgres psql -U taskmanager -d taskmanager_db
 
 # עצירה
 docker-compose down
 
-# עצירה + מחיקת volumes
+# עצירה + מחיקת volumes (מוחק את כל הנתונים!)
 docker-compose down -v
+
+# Rebuild אחרי שינוי dependencies
+docker-compose up --build
+
+# הפעלה מחדש של service ספציפי
+docker-compose restart backend
+```
+
+### מבנה Services:
+- **backend** - FastAPI application (Port 8000)
+- **postgres** - PostgreSQL database (Port 5432)
+
+### משתני סביבה:
+```bash
+DATABASE_URL=postgresql://taskmanager:dev_password_123@postgres:5432/taskmanager_db
+DEBUG=true
 ```
 
 ---

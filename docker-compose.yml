@@ -23,6 +23,83 @@
 
 services:
   # ═══════════════════════════════════════════════════════════
+  # 🐘 PostgreSQL Database Service
+  # ═══════════════════════════════════════════════════════════
+  postgres:
+    # ─────────────────────────────────────────────────────────
+    # 🖼️ Image - תמונה מוכנה
+    # ─────────────────────────────────────────────────────────
+    image: postgres:15-alpine
+    # 🔍 מסביר:
+    # postgres:15 = PostgreSQL גרסה 15
+    # alpine = גרסה קלה (150MB במקום 400MB)
+    
+    # ─────────────────────────────────────────────────────────
+    # 🏷️ שם Container
+    # ─────────────────────────────────────────────────────────
+    container_name: taskmanager_postgres
+    
+    # ─────────────────────────────────────────────────────────
+    # 🌍 Environment Variables - הגדרות DB
+    # ─────────────────────────────────────────────────────────
+    environment:
+      POSTGRES_USER: taskmanager
+      # שם המשתמש ל-DB
+      
+      POSTGRES_PASSWORD: dev_password_123
+      # ⚠️ סיסמה לפיתוח בלבד!
+      # בproduction: השתמש ב-secrets מנוהלים!
+      
+      POSTGRES_DB: taskmanager_db
+      # שם בסיס הנתונים שייווצר
+      
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C"
+      # אופציות נוספות ליצירת DB
+    
+    # ─────────────────────────────────────────────────────────
+    # 🌐 Ports - חשיפת פורט (אופציונלי)
+    # ─────────────────────────────────────────────────────────
+    ports:
+      - "5432:5432"
+    # 💡 מאפשר לך להתחבר מהמחשב שלך ל-DB
+    # דוגמה: pgAdmin, DBeaver, psql
+    # בproduction: אל תחשוף את זה!
+    
+    # ─────────────────────────────────────────────────────────
+    # 📂 Volumes - שמירת נתונים
+    # ─────────────────────────────────────────────────────────
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    # 🔍 מסביר:
+    # כל הנתונים של PostgreSQL נשמרים ב-volume
+    # גם אחרי docker-compose down, הנתונים נשארים!
+    
+    # ─────────────────────────────────────────────────────────
+    # 🏥 Health Check
+    # ─────────────────────────────────────────────────────────
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U taskmanager -d taskmanager_db"]
+      # pg_isready = פקודה מובנית של PostgreSQL לבדיקה
+      
+      interval: 10s
+      # בודק כל 10 שניות
+      
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    
+    # ─────────────────────────────────────────────────────────
+    # 🔄 Restart Policy
+    # ─────────────────────────────────────────────────────────
+    restart: unless-stopped
+    
+    # ─────────────────────────────────────────────────────────
+    # 🌐 Networks
+    # ─────────────────────────────────────────────────────────
+    networks:
+      - taskmanager-network
+
+  # ═══════════════════════════════════════════════════════════
   # 🐍 Backend Service
   # ═══════════════════════════════════════════════════════════
   backend:
@@ -76,23 +153,42 @@ services:
       #
       # ⚠️ בלי :ro, container יכול לשנות קבצים במחשב שלך
       
-      - tasks_db:/app
-      # 🔍 מסביר:
-      # tasks_db = volume מנוהל של Docker (מוגדר למטה)
-      # /app = איפה ה-DB file יישמר בcontainer
-      # הנתונים נשמרים גם אחרי restart!
+      - ./backend/alembic:/app/alembic
+      # תיקיית Alembic למיגרציות DB
+      # לא read-only כי Alembic יוצר קבצי migration חדשים
+      
+      - ./backend/alembic.ini:/app/alembic.ini:ro
+      # קובץ הגדרות Alembic
+      
+      - ./backend/tests:/app/tests:ro
+      # תיקיית הבדיקות
     
     # ─────────────────────────────────────────────────────────
     # 🌍 Environment Variables - משתני סביבה
     # ─────────────────────────────────────────────────────────
     environment:
       # משתנים שיהיו זמינים בתוך ה-container
-      - DATABASE_URL=sqlite:///./tasks.db
+      - DATABASE_URL=postgresql://taskmanager:dev_password_123@postgres:5432/taskmanager_db
+      # 🔍 פורמט PostgreSQL URL:
+      # postgresql://[משתמש]:[סיסמה]@[host]:[port]/[שם_DB]
+      # postgres = שם ה-service (Docker DNS אוטומטי!)
+      
       - DEBUG=true
       - PYTHONUNBUFFERED=1
       # 🔍 PYTHONUNBUFFERED=1:
       # גורם ל-Python להדפיס logs מיד (לא לאחסן בbuffer)
       # חשוב כדי לראות logs בזמן אמת!
+    
+    # ─────────────────────────────────────────────────────────
+    # 🔗 Dependencies - תלויות בservices אחרים
+    # ─────────────────────────────────────────────────────────
+    depends_on:
+      postgres:
+        condition: service_healthy
+    # 🔍 מסביר:
+    # backend יחכה עד שpostgres יהיה healthy
+    # רק אז backend יתחיל
+    # מונע שגיאות של "לא מצליח להתחבר ל-DB"
     
     # ─────────────────────────────────────────────────────────
     # 🔄 Restart Policy - מדיניות הפעלה מחדש
@@ -146,12 +242,17 @@ services:
 
 volumes:
   tasks_db:
-    # Volume מנוהל של Docker
+    # Volume מנוהל של Docker (SQLite legacy - לא בשימוש יותר)
     # Docker שומר את הנתונים במקום מיוחד במערכת
     # גם אחרי docker-compose down, הנתונים נשמרים!
     # 
     # 🗑️ למחוק: docker-compose down -v
     # 📊 לראות: docker volume ls
+  
+  postgres_data:
+    # Volume עבור PostgreSQL
+    # כל נתוני ה-DB יישמרו כאן
+    # 💾 נתונים מתמשכים גם אחרי restart/down
 
 # ═══════════════════════════════════════════════════════════════
 # 🌐 Networks Definition - הגדרת רשתות
