@@ -39,8 +39,8 @@ export function TaskItem({ task, onToggle, onDelete }: TaskItemProps) {
 
   return (
     <motion.div 
-      className={`bg-white rounded-lg shadow-md p-4 border-l-4 transition-all ${
-        task.completed ? 'border-gray-400 opacity-60' : 'border-blue-500'
+      className={`bg-white dark:bg-gray-800 rounded-lg shadow-md p-4 border-l-4 transition-all ${
+        task.completed ? 'border-gray-400 dark:border-gray-600 opacity-60' : 'border-blue-500 dark:border-blue-400'
       } ${isDeleting ? 'opacity-50' : ''}`}
       whileHover={{ 
         scale: 1.02, 
@@ -62,8 +62,8 @@ export function TaskItem({ task, onToggle, onDelete }: TaskItemProps) {
               whileTap={{ scale: 0.9 }}
             />
             <motion.h3 
-              className={`text-lg font-semibold ${
-                task.completed ? 'line-through text-gray-500' : 'text-gray-800'
+              className={`text-lg font-semibold transition-colors ${
+                task.completed ? 'line-through text-gray-500 dark:text-gray-400' : 'text-gray-800 dark:text-gray-100'
               }`}
               layout
               transition={{ duration: 0.2 }}
@@ -82,8 +82,8 @@ export function TaskItem({ task, onToggle, onDelete }: TaskItemProps) {
           
           {task.description && (
             <motion.p 
-              className={`ml-8 text-sm ${
-                task.completed ? 'text-gray-400' : 'text-gray-600'
+              className={`ml-8 text-sm transition-colors ${
+                task.completed ? 'text-gray-400 dark:text-gray-500' : 'text-gray-600 dark:text-gray-300'
               }`}
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: 'auto' }}
@@ -106,9 +106,9 @@ export function TaskItem({ task, onToggle, onDelete }: TaskItemProps) {
         <motion.button
           onClick={handleDelete}
           disabled={isDeleting}
-          className="ml-4 px-3 py-1 text-sm text-red-600 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          className="ml-4 px-3 py-1 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/30 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           title="Delete task"
-          whileHover={{ scale: 1.1, backgroundColor: 'rgba(254, 226, 226, 0.5)' }}
+          whileHover={{ scale: 1.1 }}
           whileTap={{ scale: 0.9 }}
         >
           {isDeleting ? (

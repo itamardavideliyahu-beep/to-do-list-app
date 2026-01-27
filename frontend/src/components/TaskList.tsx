@@ -19,20 +19,20 @@ export function TaskList({ tasks, onToggle, onDelete, filter, onFilterChange }: 
 
   return (
     <motion.div 
-      className="bg-gray-50 rounded-lg p-6"
+      className="bg-gray-50 dark:bg-gray-800 rounded-lg p-6 transition-colors"
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4, delay: 0.2 }}
     >
       <div className="flex items-center justify-between mb-4">
-        <h2 className="text-2xl font-bold text-gray-800">Tasks</h2>
+        <h2 className="text-2xl font-bold text-gray-800 dark:text-gray-100 transition-colors">Tasks</h2>
         <div className="flex gap-2">
           <motion.button
             onClick={() => onFilterChange('all')}
             className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
               filter === 'all'
                 ? 'bg-blue-600 text-white'
-                : 'bg-white text-gray-700 hover:bg-gray-100'
+                : 'bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-600'
             }`}
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
@@ -44,7 +44,7 @@ export function TaskList({ tasks, onToggle, onDelete, filter, onFilterChange }: 
             className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
               filter === 'active'
                 ? 'bg-blue-600 text-white'
-                : 'bg-white text-gray-700 hover:bg-gray-100'
+                : 'bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-600'
             }`}
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
@@ -56,7 +56,7 @@ export function TaskList({ tasks, onToggle, onDelete, filter, onFilterChange }: 
             className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
               filter === 'completed'
                 ? 'bg-blue-600 text-white'
-                : 'bg-white text-gray-700 hover:bg-gray-100'
+                : 'bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-600'
             }`}
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
@@ -75,7 +75,7 @@ export function TaskList({ tasks, onToggle, onDelete, filter, onFilterChange }: 
           transition={{ duration: 0.3 }}
         >
           <motion.svg
-            className="mx-auto h-12 w-12 text-gray-400"
+            className="mx-auto h-12 w-12 text-gray-400 dark:text-gray-500"
             fill="none"
             viewBox="0 0 24 24"
             stroke="currentColor"
@@ -91,8 +91,8 @@ export function TaskList({ tasks, onToggle, onDelete, filter, onFilterChange }: 
               d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"
             />
           </motion.svg>
-          <h3 className="mt-2 text-sm font-medium text-gray-900">No tasks</h3>
-          <p className="mt-1 text-sm text-gray-500">
+          <h3 className="mt-2 text-sm font-medium text-gray-900 dark:text-gray-100 transition-colors">No tasks</h3>
+          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400 transition-colors">
             {filter === 'all' ? 'Get started by creating a new task.' : `No ${filter} tasks.`}
           </p>
         </motion.div>

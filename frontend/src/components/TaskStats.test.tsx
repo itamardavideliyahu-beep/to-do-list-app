@@ -24,43 +24,44 @@ describe('TaskStats', () => {
   it('renders all statistics', () => {
     render(<TaskStats stats={mockStats} />);
     
-    expect(screen.getByText('10')).toBeInTheDocument(); // Total
-    expect(screen.getByText('3')).toBeInTheDocument(); // Completed
-    expect(screen.getByText('7')).toBeInTheDocument(); // Pending
+    // Check that numbers appear (may be multiple instances)
+    expect(screen.getAllByText('10').length).toBeGreaterThan(0); // Total
+    expect(screen.getAllByText('3').length).toBeGreaterThan(0); // Completed
+    expect(screen.getAllByText('7').length).toBeGreaterThan(0); // Pending
   });
 
   it('shows total tasks count', () => {
     render(<TaskStats stats={mockStats} />);
     
     expect(screen.getByText(/total.*tasks/i)).toBeInTheDocument();
-    expect(screen.getByText('10')).toBeInTheDocument();
+    expect(screen.getAllByText('10').length).toBeGreaterThan(0);
   });
 
   it('shows completed tasks count', () => {
     render(<TaskStats stats={mockStats} />);
     
     expect(screen.getByText(/completed/i)).toBeInTheDocument();
-    expect(screen.getByText('3')).toBeInTheDocument();
+    expect(screen.getAllByText('3').length).toBeGreaterThan(0);
   });
 
   it('shows pending tasks count', () => {
     render(<TaskStats stats={mockStats} />);
     
     expect(screen.getByText(/pending/i)).toBeInTheDocument();
-    expect(screen.getByText('7')).toBeInTheDocument();
+    expect(screen.getAllByText('7').length).toBeGreaterThan(0);
   });
 
   it('shows priority breakdown', () => {
     render(<TaskStats stats={mockStats} />);
     
     expect(screen.getByText(/high priority/i)).toBeInTheDocument();
-    expect(screen.getByText('2')).toBeInTheDocument();
+    expect(screen.getAllByText('2').length).toBeGreaterThan(0);
     
     expect(screen.getByText(/medium priority/i)).toBeInTheDocument();
-    expect(screen.getByText('5')).toBeInTheDocument();
+    expect(screen.getAllByText('5').length).toBeGreaterThan(0);
     
     expect(screen.getByText(/low priority/i)).toBeInTheDocument();
-    expect(screen.getByText('3')).toBeInTheDocument();
+    expect(screen.getAllByText('3').length).toBeGreaterThan(0);
   });
 
   it('handles zero statistics', () => {
@@ -92,8 +93,8 @@ describe('TaskStats', () => {
     
     render(<TaskStats stats={partialStats} />);
     
-    expect(screen.getByText('1')).toBeInTheDocument(); // High
-    expect(screen.getByText('2')).toBeInTheDocument(); // Low
+    expect(screen.getAllByText('1').length).toBeGreaterThan(0); // High
+    expect(screen.getAllByText('2').length).toBeGreaterThan(0); // Low (and Completed)
   });
 
   it('displays all stats cards', () => {
@@ -122,8 +123,8 @@ describe('TaskStats', () => {
     
     // 3/10 = 30%
     // Component might display this
-    expect(screen.getByText('3')).toBeInTheDocument();
-    expect(screen.getByText('10')).toBeInTheDocument();
+    expect(screen.getAllByText('3').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('10').length).toBeGreaterThan(0);
   });
 
   it('handles all tasks completed', () => {

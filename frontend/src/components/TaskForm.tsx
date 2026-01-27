@@ -36,16 +36,16 @@ export function TaskForm({ onSubmit }: TaskFormProps) {
 
   return (
     <motion.form 
-      onSubmit={handleSubmit} 
-      className="bg-white rounded-lg shadow-md p-6 mb-6"
+      onSubmit={handleSubmit}
+      className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6 mb-6 transition-colors"
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4, delay: 0.1 }}
     >
-      <h2 className="text-2xl font-bold mb-4 text-gray-800">Add New Task</h2>
+      <h2 className="text-2xl font-bold mb-4 text-gray-800 dark:text-gray-100 transition-colors">Add New Task</h2>
       
       <div className="mb-4">
-        <label htmlFor="title" className="block text-sm font-medium text-gray-700 mb-2">
+        <label htmlFor="title" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 transition-colors">
           Title *
         </label>
         <motion.input
@@ -53,7 +53,7 @@ export function TaskForm({ onSubmit }: TaskFormProps) {
           id="title"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
+          className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
           placeholder="Enter task title"
           required
           whileFocus={{ scale: 1.01 }}
@@ -76,14 +76,14 @@ export function TaskForm({ onSubmit }: TaskFormProps) {
       </div>
 
       <div className="mb-4">
-        <label htmlFor="priority" className="block text-sm font-medium text-gray-700 mb-2">
+        <label htmlFor="priority" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 transition-colors">
           Priority
         </label>
         <motion.select
           id="priority"
           value={priority}
           onChange={(e) => setPriority(e.target.value as 'low' | 'medium' | 'high')}
-          className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
+          className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
           whileFocus={{ scale: 1.01 }}
         >
           <option value="low">🟢 Low</option>

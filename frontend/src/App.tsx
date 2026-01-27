@@ -4,6 +4,7 @@ import { taskAPI } from './services/api';
 import { TaskForm } from './components/TaskForm';
 import { TaskList } from './components/TaskList';
 import { TaskStats } from './components/TaskStats';
+import { DarkModeToggle } from './components/DarkModeToggle';
 import { Toaster, toast } from 'react-hot-toast';
 import { motion } from 'framer-motion';
 
@@ -18,6 +19,11 @@ function App() {
   const [filter, setFilter] = useState<'all' | 'active' | 'completed'>('all');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [isDarkMode, setIsDarkMode] = useState(() => {
+    // Load dark mode preference from localStorage
+    const saved = localStorage.getItem('darkMode');
+    return saved ? JSON.parse(saved) : false;
+  });
 
   // Load tasks and stats
   const loadData = async () => {
@@ -48,6 +54,24 @@ function App() {
       console.error('Error updating stats:', err);
     }
   };
+
+  // Toggle dark mode
+  const toggleDarkMode = () => {
+    setIsDarkMode((prev: boolean) => {
+      const newValue = !prev;
+      localStorage.setItem('darkMode', JSON.stringify(newValue));
+      return newValue;
+    });
+  };
+
+  // Apply dark mode class to document
+  useEffect(() => {
+    if (isDarkMode) {
+      document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+    }
+  }, [isDarkMode]);
 
   useEffect(() => {
     loadData();
@@ -210,7 +234,7 @@ function App() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100">
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-900 dark:to-gray-800 transition-colors duration-300">
       <Toaster 
         position="top-right"
         toastOptions={{
@@ -237,17 +261,20 @@ function App() {
       />
       
       <div className="container mx-auto px-4 py-8 max-w-6xl">
-        {/* Header with animation */}
+        {/* Header with animation and Dark Mode toggle */}
         <motion.header 
-          className="mb-8 text-center"
+          className="mb-8 text-center relative"
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5 }}
         >
-          <h1 className="text-5xl font-bold text-gray-800 mb-2">
+          <div className="absolute top-0 right-0">
+            <DarkModeToggle isDark={isDarkMode} onToggle={toggleDarkMode} />
+          </div>
+          <h1 className="text-5xl font-bold text-gray-800 dark:text-gray-100 mb-2 transition-colors">
             📝 Task Manager
           </h1>
-          <p className="text-gray-600">
+          <p className="text-gray-600 dark:text-gray-400 transition-colors">
             DevOps Project - FastAPI + React + PostgreSQL + Docker
           </p>
         </motion.header>
@@ -255,7 +282,7 @@ function App() {
         {/* Error Message with animation */}
         {error && (
           <motion.div 
-            className="mb-6 bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg"
+            className="mb-6 bg-red-100 dark:bg-red-900/30 border border-red-400 dark:border-red-700 text-red-700 dark:text-red-300 px-4 py-3 rounded-lg transition-colors"
             initial={{ opacity: 0, x: -20 }}
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: 20 }}
@@ -264,7 +291,7 @@ function App() {
             <p className="text-sm">{error}</p>
             <button
               onClick={loadData}
-              className="mt-2 text-sm underline hover:no-underline"
+              className="mt-2 text-sm underline hover:no-underline dark:text-red-400"
             >
               Try again
             </button>
@@ -278,7 +305,7 @@ function App() {
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
               {[1, 2, 3, 4].map(i => (
                 <div key={i} className="animate-pulse">
-                  <div className="h-32 bg-gray-200 rounded-lg"></div>
+                  <div className="h-32 bg-gray-200 dark:bg-gray-700 rounded-lg"></div>
                 </div>
               ))}
             </div>

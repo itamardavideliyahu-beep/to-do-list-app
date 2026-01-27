@@ -5,7 +5,7 @@
  */
 
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { TaskList } from './TaskList';
 import type { Task } from '../types/Task';
@@ -162,7 +162,8 @@ describe('TaskList', () => {
       />
     );
     
-    expect(screen.getByText(/no tasks yet/i)).toBeInTheDocument();
+    expect(screen.getByText(/no tasks/i)).toBeInTheDocument();
+    expect(screen.getByText(/get started by creating/i)).toBeInTheDocument();
   });
 
   it('shows empty state when filter has no matches', async () => {
@@ -181,7 +182,8 @@ describe('TaskList', () => {
       />
     );
     
-    expect(screen.getByText(/no.*tasks/i)).toBeInTheDocument();
+    expect(screen.getByText(/no tasks/i)).toBeInTheDocument();
+    expect(screen.getByText(/no active tasks/i)).toBeInTheDocument();
   });
 
   it('highlights active filter button', async () => {
@@ -201,8 +203,9 @@ describe('TaskList', () => {
     
     const activeButton = screen.getByRole('button', { name: /^active \(/i });
     
-    // Button should have active styling
-    expect(activeButton).toHaveClass('bg-blue-600');
+    // Button should have active styling (blue background and white text)
+    expect(activeButton.className).toContain('bg-blue-600');
+    expect(activeButton.className).toContain('text-white');
   });
 
   it('passes correct handlers to TaskItem components', async () => {
@@ -227,10 +230,17 @@ describe('TaskList', () => {
     
     expect(mockToggle).toHaveBeenCalled();
     
-    // Click first delete button (find by title attribute)
+    // Wait for delete buttons to be rendered, then click first one
+    await waitFor(() => {
+      const deleteButtons = screen.getAllByTitle(/delete/i);
+      expect(deleteButtons.length).toBeGreaterThan(0);
+    });
+    
     const deleteButtons = screen.getAllByTitle(/delete/i);
     await user.click(deleteButtons[0]);
     
-    expect(mockDelete).toHaveBeenCalled();
+    await waitFor(() => {
+      expect(mockDelete).toHaveBeenCalled();
+    });
   });
 });
