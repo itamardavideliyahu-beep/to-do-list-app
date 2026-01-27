@@ -4,6 +4,8 @@ import { taskAPI } from './services/api';
 import { TaskForm } from './components/TaskForm';
 import { TaskList } from './components/TaskList';
 import { TaskStats } from './components/TaskStats';
+import { Toaster, toast } from 'react-hot-toast';
+import { motion } from 'framer-motion';
 
 function App() {
   const [tasks, setTasks] = useState<Task[]>([]);
@@ -31,8 +33,19 @@ function App() {
     } catch (err) {
       setError('Failed to load tasks. Make sure the backend is running.');
       console.error('Error loading data:', err);
+      toast.error('Failed to load tasks');
     } finally {
       setLoading(false);
+    }
+  };
+
+  // Update only stats (without reloading tasks)
+  const updateStats = async () => {
+    try {
+      const statsData = await taskAPI.getStats();
+      setStats(statsData);
+    } catch (err) {
+      console.error('Error updating stats:', err);
     }
   };
 
@@ -40,48 +53,213 @@ function App() {
     loadData();
   }, []);
 
-  // Create task
+  // Create task with optimistic update
   const handleCreateTask = async (task: CreateTaskRequest) => {
-    const newTask = await taskAPI.createTask(task);
-    setTasks([newTask, ...tasks]);
-    await loadData(); // Reload to update stats
+    // Create temporary task with negative ID
+    const tempTask: Task = {
+      id: -Date.now(),
+      title: task.title,
+      description: task.description || '',
+      priority: task.priority || 'medium',
+      completed: false,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    };
+
+    // Optimistic update - add to UI immediately
+    setTasks([tempTask, ...tasks]);
+    
+    // Optimistic stats update
+    setStats(prev => ({
+      ...prev,
+      total: prev.total + 1,
+      pending: prev.pending + 1,
+      by_priority: {
+        ...prev.by_priority,
+        [tempTask.priority]: (prev.by_priority[tempTask.priority] || 0) + 1,
+      },
+    }));
+
+    const toastId = toast.loading('Creating task...');
+
+    try {
+      // Send to server
+      const newTask = await taskAPI.createTask(task);
+      
+      // Replace temp task with real one
+      setTasks(tasks => tasks.map(t => 
+        t.id === tempTask.id ? newTask : t
+      ));
+      
+      toast.success('Task created!', { id: toastId });
+      
+      // Update stats from server (more accurate)
+      await updateStats();
+    } catch (error) {
+      // Rollback on error
+      setTasks(tasks => tasks.filter(t => t.id !== tempTask.id));
+      setStats(prev => ({
+        ...prev,
+        total: prev.total - 1,
+        pending: prev.pending - 1,
+        by_priority: {
+          ...prev.by_priority,
+          [tempTask.priority]: Math.max(0, (prev.by_priority[tempTask.priority] || 0) - 1),
+        },
+      }));
+      toast.error('Failed to create task', { id: toastId });
+      console.error('Error creating task:', error);
+    }
   };
 
-  // Toggle task completion
+  // Toggle task with optimistic update
   const handleToggleTask = async (id: number) => {
     const task = tasks.find(t => t.id === id);
     if (!task) return;
 
-    const updatedTask = await taskAPI.updateTask(id, { completed: !task.completed });
-    setTasks(tasks.map(t => t.id === id ? updatedTask : t));
-    await loadData(); // Reload to update stats
+    const newCompletedState = !task.completed;
+
+    // Optimistic update - change UI immediately
+    setTasks(tasks => tasks.map(t => 
+      t.id === id ? { ...t, completed: newCompletedState } : t
+    ));
+
+    // Optimistic stats update
+    setStats(prev => ({
+      ...prev,
+      completed: prev.completed + (newCompletedState ? 1 : -1),
+      pending: prev.pending + (newCompletedState ? -1 : 1),
+    }));
+
+    try {
+      // Send to server in background
+      await taskAPI.updateTask(id, { completed: newCompletedState });
+      
+      toast.success(
+        newCompletedState ? '✓ Task completed!' : '↺ Task reopened',
+        { duration: 2000 }
+      );
+    } catch (error) {
+      // Rollback on error
+      setTasks(tasks => tasks.map(t => 
+        t.id === id ? task : t
+      ));
+      setStats(prev => ({
+        ...prev,
+        completed: prev.completed + (newCompletedState ? -1 : 1),
+        pending: prev.pending + (newCompletedState ? 1 : -1),
+      }));
+      toast.error('Failed to update task');
+      console.error('Error toggling task:', error);
+    }
   };
 
-  // Delete task
+  // Delete task with optimistic update
   const handleDeleteTask = async (id: number) => {
-    if (!confirm('Are you sure you want to delete this task?')) return;
-    
-    await taskAPI.deleteTask(id);
-    setTasks(tasks.filter(t => t.id !== id));
-    await loadData(); // Reload to update stats
+    const task = tasks.find(t => t.id === id);
+    if (!task) return;
+
+    // Optimistic update - remove from UI immediately
+    setTasks(tasks => tasks.filter(t => t.id !== id));
+
+    // Optimistic stats update
+    setStats(prev => ({
+      ...prev,
+      total: prev.total - 1,
+      completed: prev.completed - (task.completed ? 1 : 0),
+      pending: prev.pending - (task.completed ? 0 : 1),
+      by_priority: {
+        ...prev.by_priority,
+        [task.priority]: Math.max(0, (prev.by_priority[task.priority] || 0) - 1),
+      },
+    }));
+
+    const toastId = toast.loading('Deleting task...');
+
+    try {
+      await taskAPI.deleteTask(id);
+      toast.success('Task deleted!', { id: toastId });
+    } catch (error) {
+      // Rollback on error - restore the task
+      setTasks(tasks => {
+        const newTasks = [...tasks];
+        const insertIndex = tasks.findIndex(t => t.id < id);
+        if (insertIndex === -1) {
+          newTasks.push(task);
+        } else {
+          newTasks.splice(insertIndex, 0, task);
+        }
+        return newTasks;
+      });
+      
+      // Rollback stats
+      setStats(prev => ({
+        ...prev,
+        total: prev.total + 1,
+        completed: prev.completed + (task.completed ? 1 : 0),
+        pending: prev.pending + (task.completed ? 0 : 1),
+        by_priority: {
+          ...prev.by_priority,
+          [task.priority]: (prev.by_priority[task.priority] || 0) + 1,
+        },
+      }));
+      
+      toast.error('Failed to delete task', { id: toastId });
+      console.error('Error deleting task:', error);
+    }
   };
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100">
+      <Toaster 
+        position="top-right"
+        toastOptions={{
+          duration: 3000,
+          style: {
+            background: '#363636',
+            color: '#fff',
+          },
+          success: {
+            duration: 2000,
+            iconTheme: {
+              primary: '#10b981',
+              secondary: '#fff',
+            },
+          },
+          error: {
+            duration: 4000,
+            iconTheme: {
+              primary: '#ef4444',
+              secondary: '#fff',
+            },
+          },
+        }}
+      />
+      
       <div className="container mx-auto px-4 py-8 max-w-6xl">
-        {/* Header */}
-        <header className="mb-8 text-center">
+        {/* Header with animation */}
+        <motion.header 
+          className="mb-8 text-center"
+          initial={{ opacity: 0, y: -20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5 }}
+        >
           <h1 className="text-5xl font-bold text-gray-800 mb-2">
             📝 Task Manager
           </h1>
           <p className="text-gray-600">
             DevOps Project - FastAPI + React + PostgreSQL + Docker
           </p>
-        </header>
+        </motion.header>
 
-        {/* Error Message */}
+        {/* Error Message with animation */}
         {error && (
-          <div className="mb-6 bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg">
+          <motion.div 
+            className="mb-6 bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg"
+            initial={{ opacity: 0, x: -20 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: 20 }}
+          >
             <p className="font-medium">Error</p>
             <p className="text-sm">{error}</p>
             <button
@@ -90,14 +268,32 @@ function App() {
             >
               Try again
             </button>
-          </div>
+          </motion.div>
         )}
 
-        {/* Loading State */}
+        {/* Loading State with skeleton */}
         {loading && !error ? (
-          <div className="text-center py-12">
-            <div className="inline-block animate-spin rounded-full h-12 w-12 border-4 border-gray-300 border-t-blue-600"></div>
-            <p className="mt-4 text-gray-600">Loading tasks...</p>
+          <div className="space-y-6">
+            {/* Stats skeleton */}
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+              {[1, 2, 3, 4].map(i => (
+                <div key={i} className="animate-pulse">
+                  <div className="h-32 bg-gray-200 rounded-lg"></div>
+                </div>
+              ))}
+            </div>
+            {/* Form skeleton */}
+            <div className="animate-pulse">
+              <div className="h-64 bg-gray-200 rounded-lg"></div>
+            </div>
+            {/* Tasks skeleton */}
+            <div className="space-y-3">
+              {[1, 2, 3].map(i => (
+                <div key={i} className="animate-pulse">
+                  <div className="h-24 bg-gray-200 rounded-lg"></div>
+                </div>
+              ))}
+            </div>
           </div>
         ) : (
           <>
@@ -119,7 +315,12 @@ function App() {
         )}
 
         {/* Footer */}
-        <footer className="mt-12 text-center text-sm text-gray-500">
+        <motion.footer 
+          className="mt-12 text-center text-sm text-gray-500"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.5, duration: 0.5 }}
+        >
           <p>Built with ❤️ for DevOps Learning</p>
           <p className="mt-1">
             <a
@@ -131,7 +332,7 @@ function App() {
               API Documentation
             </a>
           </p>
-        </footer>
+        </motion.footer>
       </div>
     </div>
   );
