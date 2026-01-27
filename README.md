@@ -203,6 +203,50 @@ docker-compose exec backend alembic history
 
 ---
 
+## 🧪 Testing
+
+### Backend Tests - 81 tests, 97% Coverage! ✅
+
+```bash
+# Run all tests
+docker-compose exec backend pytest
+
+# With coverage report
+docker-compose exec backend pytest --cov=src --cov-report=term-missing
+
+# Specific test file
+docker-compose exec backend pytest tests/test_crud.py -v
+
+# Unit tests only
+docker-compose exec backend pytest -m unit
+
+# Integration tests only
+docker-compose exec backend pytest -m integration
+```
+
+### Test Structure:
+```
+backend/tests/
+├── conftest.py                 # Shared fixtures
+├── test_api.py                 # Basic API tests (13)
+├── test_api_integration.py     # Integration tests (24)
+├── test_crud.py                # Unit tests (29)
+├── test_database.py            # Database tests (15)
+└── README.md                   # Testing guide
+```
+
+### Coverage by Module:
+- ✅ **crud.py**: 100%
+- ✅ **main.py**: 100%
+- ✅ **schemas.py**: 100%
+- ✅ **models.py**: 93%
+- ✅ **database.py**: 76%
+- 🎉 **TOTAL**: **97%**
+
+See `TESTING_SUMMARY.md` for detailed testing documentation.
+
+---
+
 ## 🐛 Troubleshooting
 
 ### Port כבר תפוס:
@@ -231,8 +275,8 @@ docker-compose up --build
 - [x] Setup בסיסי + Backend Health Check
 - [x] CRUD API מלא
 - [x] Database (PostgreSQL) + Alembic Migrations
-- [x] **Frontend (React + TypeScript + TailwindCSS)** ← **חדש!**
-- [ ] Unit & Integration Tests
+- [x] Frontend (React + TypeScript + TailwindCSS)
+- [x] **Unit & Integration Tests (81 tests, 97% coverage)** ← **חדש!**
 - [ ] CI/CD Pipeline
 - [ ] Kubernetes Deployment
 - [ ] Monitoring & Logging

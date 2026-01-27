@@ -12,60 +12,18 @@ test_api.py - בדיקות אוטומטיות ל-API
 💡 pytest = כלי לבדיקות אוטומטיות ב-Python
 """
 
+"""
+NOTE: This file now uses fixtures from conftest.py
+No need for manual DB setup here!
+"""
+
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
-from src.main import app
-from src.database import Base, get_db
-
-# =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 🗄️ Setup - בסיס נתונים לבדיקות
-# =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-
-# יצירת DB בזיכרון בלבד (מהיר, נקי בכל בדיקה)
-SQLALCHEMY_DATABASE_URL = "sqlite:///:memory:"
-# :memory: = בזיכרון RAM, לא בקובץ (מהיר ונקי!)
-
-engine = create_engine(
-    SQLALCHEMY_DATABASE_URL,
-    connect_args={"check_same_thread": False}
-)
-
-TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
-
-# יצירת הטבלאות
-Base.metadata.create_all(bind=engine)
-
-# =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 🔧 Dependency Override - להשתמש ב-DB של בדיקות
-# =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-
-def override_get_db():
-    """
-    פונקציה שמחליפה את get_db האמיתי
-    כך שהבדיקות לא ישתמשו ב-DB האמיתי
-    """
-    try:
-        db = TestingSessionLocal()
-        yield db
-    finally:
-        db.close()
-
-# החלף את get_db ב-API
-app.dependency_overrides[get_db] = override_get_db
-
-# =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-# 🧪 Test Client - "דפדפן מזויף"
-# =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-
-client = TestClient(app)
-# TestClient = מאפשר לשלוח requests ל-API בלי להריץ שרת אמיתי
 
 # =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
 # ✅ Tests - הבדיקות
 # =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
 
-def test_health_check():
+def test_health_check(client: TestClient):
     """
     בודק שה-health endpoint עובד.
     
@@ -82,7 +40,7 @@ def test_health_check():
     assert "version" in response.json()
 
 
-def test_read_root():
+def test_read_root(client: TestClient):
     """
     בודק את דף הבית.
     """
@@ -93,7 +51,7 @@ def test_read_root():
     assert "version" in response.json()
 
 
-def test_create_task():
+def test_create_task(client: TestClient):
     """
     בודק יצירת משימה חדשה.
     
@@ -122,7 +80,7 @@ def test_create_task():
     assert "created_at" in data
 
 
-def test_create_task_minimal():
+def test_create_task_minimal(client: TestClient):
     """
     בודק יצירת משימה עם שדות מינימליים (רק title).
     """
@@ -137,7 +95,7 @@ def test_create_task_minimal():
     assert response.json()["priority"] == "medium"  # ברירת מחדל
 
 
-def test_create_task_invalid():
+def test_create_task_invalid(client: TestClient):
     """
     בודק שאי-אפשר ליצור משימה בלי title.
     
@@ -154,7 +112,7 @@ def test_create_task_invalid():
     assert response.status_code == 422  # Validation error
 
 
-def test_read_tasks():
+def test_read_tasks(client: TestClient):
     """
     בודק קריאת רשימת משימות.
     """
@@ -173,7 +131,7 @@ def test_read_tasks():
     assert len(data["tasks"]) >= 2
 
 
-def test_read_task():
+def test_read_task(client: TestClient):
     """
     בודק קריאת משימה אחת לפי ID.
     """
@@ -192,7 +150,7 @@ def test_read_task():
     assert response.json()["title"] == "Specific Task"
 
 
-def test_read_task_not_found():
+def test_read_task_not_found(client: TestClient):
     """
     בודק מה קורה כשמבקשים משימה שלא קיימת.
     
@@ -205,7 +163,7 @@ def test_read_task_not_found():
     assert response.status_code == 404
 
 
-def test_update_task():
+def test_update_task(client: TestClient):
     """
     בודק עדכון משימה.
     """
@@ -228,7 +186,7 @@ def test_update_task():
     assert response.json()["completed"] == True
 
 
-def test_update_task_partial():
+def test_update_task_partial(client: TestClient):
     """
     בודק עדכון חלקי (רק שדה אחד).
     """
@@ -251,7 +209,7 @@ def test_update_task_partial():
     assert response.json()["priority"] == "low"  # לא השתנה
 
 
-def test_delete_task():
+def test_delete_task(client: TestClient):
     """
     בודק מחיקת משימה.
     """
@@ -272,7 +230,7 @@ def test_delete_task():
     assert get_response.status_code == 404
 
 
-def test_delete_task_not_found():
+def test_delete_task_not_found(client: TestClient):
     """
     בודק מה קורה כשמנסים למחוק משימה שלא קיימת.
     """
@@ -281,7 +239,7 @@ def test_delete_task_not_found():
     assert response.status_code == 404
 
 
-def test_statistics():
+def test_statistics(client: TestClient):
     """
     בודק את endpoint הסטטיסטיקות.
     """

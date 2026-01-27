@@ -12,13 +12,13 @@ const api = axios.create({
 
 export const taskAPI = {
   // Get all tasks
-  getTasks: async (completed?: boolean, priority?: string): Promise<Task[]> => {
-    const params = new URLSearchParams();
-    if (completed !== undefined) params.append('completed', String(completed));
-    if (priority) params.append('priority', priority);
+  getTasks: async (params?: { completed?: boolean; priority?: string }): Promise<{ tasks: Task[]; total: number }> => {
+    const queryParams = new URLSearchParams();
+    if (params?.completed !== undefined) queryParams.append('completed', String(params.completed));
+    if (params?.priority) queryParams.append('priority', params.priority);
     
-    const response = await api.get(`/api/tasks?${params}`);
-    return response.data.tasks;
+    const response = await api.get(`/api/tasks?${queryParams}`);
+    return response.data;
   },
 
   // Get single task

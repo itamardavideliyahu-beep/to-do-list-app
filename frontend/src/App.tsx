@@ -24,11 +24,11 @@ function App() {
     try {
       setLoading(true);
       setError(null);
-      const [tasksData, statsData] = await Promise.all([
+      const [tasksResponse, statsData] = await Promise.all([
         taskAPI.getTasks(),
         taskAPI.getStats(),
       ]);
-      setTasks(tasksData);
+      setTasks(tasksResponse.tasks);
       setStats(statsData);
     } catch (err) {
       setError('Failed to load tasks. Make sure the backend is running.');
